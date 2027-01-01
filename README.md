@@ -1,5 +1,7 @@
 # infra-preview-envs
 
+[![CI](https://github.com/mueezahmed455/infra-preview-envs/actions/workflows/ci.yml/badge.svg)](https://github.com/mueezahmed455/infra-preview-envs/actions/workflows/ci.yml)
+
 Deterministic pull-request preview environment planner written in dependency-free Node 24 erasable TypeScript, paired with a parameterized Terraform stub and GitHub Actions workflow.
 
 ## Scope
