@@ -1,0 +1,62 @@
+name: PR Preview Environments
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plan-preview:
+    name: Plan preview lifecycle
+    runs-on: ubuntu-latest
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_BRANCH: ${{ github.head_ref }}
+      IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
+      PREVIEW_DOMAIN: preview.example.internal
+      PREVIEW_REGION: us-east-1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Plan preview create or update
+        if: github.event.action != 'closed'
+        run: |
+          node --input-type=module -e '
+            import { PreviewPlanner } from "./src/lifecycle.ts";
+            const planner = new PreviewPlanner({
+              maxActiveEnvs: 10,
+              defaultTtlMs: 72 * 60 * 60 * 1000,
+              baseDomain: process.env.PREVIEW_DOMAIN,
+              defaultRegion: process.env.PREVIEW_REGION,
+              defaultReplicaCap: 2,
+            });
+            const plan = planner.planCreate({
+              prNumber: Number(process.env.PR_NUMBER),
+              branch: process.env.PR_BRANCH,
+              imageTag: process.env.IMAGE_TAG.slice(0, 12),
+              nowMs: Date.now(),
+            });
+            console.log(JSON.stringify(plan, null, 2));
+          '
+
+      - name: Plan preview teardown
+        if: github.event.action == 'closed'
+        run: |
+          node --input-type=module -e '
+            import { slugifyBranch } from "./src/slug.ts";
+            const slug = slugifyBranch(process.env.PR_BRANCH);
+            console.log(JSON.stringify({ action: "destroy", slug, prNumber: Number(process.env.PR_NUMBER) }, null, 2));
+          '

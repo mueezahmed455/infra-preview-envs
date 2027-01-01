@@ -1,0 +1,14 @@
+{
+  "name": "infra-preview-envs",
+  "version": "0.1.0",
+  "description": "PR preview environment planner with RFC-1123 slug sanitization, quota enforcement, TTL reaper, Terraform stub, and GitHub Actions workflow.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/demo.ts"
+  }
+}
